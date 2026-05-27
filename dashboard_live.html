@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Live · Sistema de Impermeabilizaciones</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg:#0d1117;--bg-soft:#161b22;--bg-card:#1c2128;--bg-elev:#21262d;
+    --border:#30363d;--border-soft:#21262d;
+    --text:#e6edf3;--text-soft:#9da7b3;--text-muted:#6e7681;
+    --green:#7ee787;--green-dim:#3fb950;--green-soft:rgba(126,231,135,0.08);
+    --blue:#79c0ff;--blue-soft:rgba(121,192,255,0.08);
+    --yellow:#f0b74a;--yellow-soft:rgba(240,183,74,0.08);
+    --red:#ff7b72;--red-soft:rgba(255,123,114,0.08);
+    --purple:#d2a8ff;--purple-soft:rgba(210,168,255,0.08);
+    --mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:var(--bg-soft);position:sticky;top:0;z-index:10;}
+  .topbar-brand{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--green);display:flex;align-items:center;gap:10px;}
+  .badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.1em;padding:3px 8px;border-radius:4px;}
+  .badge-pg{background:var(--blue-soft);color:var(--blue);border:1px solid rgba(121,192,255,0.2);}
+  .badge-mg{background:var(--green-soft);color:var(--green);border:1px solid rgba(126,231,135,0.2);}
+  .status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text-muted);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);}
+  .dot.loading{background:var(--yellow);animation:pulse 1s infinite;}
+  .dot.error{background:var(--red);}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  .main{max-width:1200px;margin:0 auto;padding:28px;}
+  .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .metric{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;transition:border-color 0.2s;}
+  .metric:hover{border-color:var(--green-dim);}
+  .metric-label{font-family:var(--mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+  .metric-value{font-size:28px;font-weight:700;color:var(--text);line-height:1;transition:all 0.4s;}
+  .metric-sub{font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-top:6px;}
+  .metric-sub.pg{color:var(--blue);}
+  .metric-sub.mg{color:var(--green);}
+  .skeleton{background:var(--bg-elev);border-radius:4px;color:transparent;animation:shimmer 1.2s infinite;}
+  @keyframes shimmer{0%,100%{opacity:0.5}50%{opacity:1}}
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;}
+  .chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:20px;}
+  .card-title{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;}
+  .chart-wrap{position:relative;width:100%;height:220px;}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-soft);}
+  .legend-sq{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+  .table-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;}
+  .table-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .source-badges{display:flex;gap:6px;}
+  table{width:100%;border-collapse:collapse;}
+  th{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+  td{padding:11px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-soft);font-size:13px;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--bg-elev);color:var(--text);}
+  .tipo{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.08em;}
+  .piscina{background:var(--blue-soft);color:var(--blue);}
+  .cubierta{background:var(--purple-soft);color:var(--purple);}
+  .fachada{background:var(--yellow-soft);color:var(--yellow);}
+  .tanque{background:var(--green-soft);color:var(--green);}
+  .matera{background:var(--red-soft);color:var(--red);}
+  .stars{color:var(--yellow);}
+  .star-empty{color:var(--border);}
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .info-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:20px;}
+  .mongo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;}
+  .mongo-item{background:var(--bg-elev);border-radius:8px;padding:12px 14px;}
+  .mongo-item-label{font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-bottom:4px;letter-spacing:0.08em;text-transform:uppercase;}
+  .mongo-item-val{font-size:18px;font-weight:700;color:var(--green);}
+  .mongo-item-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .log-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border-soft);font-size:12px;}
+  .log-item:last-child{border-bottom:none;}
+  .log-tipo{font-family:var(--mono);color:var(--text-soft);}
+  .log-val{font-family:var(--mono);font-size:11px;}
+  .log-val.ok{color:var(--green);}
+  .log-val.warn{color:var(--yellow);}
+  .log-val.err{color:var(--red);}
+  .refresh-btn{font-family:var(--mono);font-size:11px;padding:4px 10px;background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:5px;cursor:pointer;transition:all 0.15s;}
+  .refresh-btn:hover{color:var(--green);border-color:var(--green-dim);}
+  .footer{text-align:center;padding:24px;font-family:var(--mono);font-size:11px;color:var(--text-muted);border-top:1px solid var(--border-soft);margin-top:24px;}
+  .footer span{color:var(--green);}
+  .error-banner{background:var(--red-soft);border:1px solid rgba(255,123,114,0.3);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-family:var(--mono);font-size:12px;color:var(--red);display:none;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    ◈ Sistema de Impermeabilizaciones
+    <span class="badge badge-pg">PostgreSQL</span>
+    <span class="badge badge-mg">MongoDB</span>
+  </div>
+  <div class="status">
+    <div class="dot loading" id="statusDot"></div>
+    <span id="statusText">Cargando datos...</span>
+    <button class="refresh-btn" onclick="loadAll()">↺ Actualizar</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="error-banner" id="errorBanner">
+    ⚠ No se pudo conectar al servidor. Asegúrate de que <code>server.py</code> esté corriendo con <code>python3 server.py</code>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">Clientes registrados</div>
+      <div class="metric-value skeleton" id="m-clientes">—</div>
+      <div class="metric-sub pg">PostgreSQL · tabla cliente</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Trabajos ejecutados</div>
+      <div class="metric-value skeleton" id="m-trabajos">—</div>
+      <div class="metric-sub pg">PostgreSQL · tabla trabajo</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Reportes técnicos</div>
+      <div class="metric-value skeleton" id="m-reportes">—</div>
+      <div class="metric-sub mg">MongoDB · reportes_trabajo</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Ingresos totales</div>
+      <div class="metric-value skeleton" id="m-ingresos">—</div>
+      <div class="metric-sub pg">PostgreSQL · tabla pagos</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="card-title">Ingresos por tipo de servicio <span style="color:var(--blue);font-size:9px;">POSTGRESQL</span></div>
+      <div class="legend" id="legend-ingresos"></div>
+      <div class="chart-wrap"><canvas id="chartIngresos" role="img" aria-label="Ingresos por tipo de servicio">Cargando...</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Calificación promedio por servicio <span style="color:var(--green);font-size:9px;">MONGODB</span></div>
+      <div class="legend" id="legend-calif"></div>
+      <div class="chart-wrap"><canvas id="chartCalif" role="img" aria-label="Calificación promedio por servicio">Cargando...</canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="card-title" style="margin-bottom:0;">Consulta combinada — trabajos finalizados + reportes técnicos</div>
+      <div class="source-badges">
+        <span class="badge badge-pg">PostgreSQL</span>
+        <span class="badge badge-mg">MongoDB</span>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Cliente</th><th>Servicio</th><th>Empleado</th>
+          <th>Período</th><th>Valor pagado</th><th>Calificación</th><th>Garantía</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-trabajos"><tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px;">Cargando datos...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="info-card">
+      <div class="card-title">Colecciones MongoDB</div>
+      <div class="mongo-grid">
+        <div class="mongo-item">
+          <div class="mongo-item-label">reportes_trabajo</div>
+          <div class="mongo-item-val" id="mg-reportes">—</div>
+          <div class="mongo-item-sub">documentos</div>
+        </div>
+        <div class="mongo-item">
+          <div class="mongo-item-label">logs_actividad</div>
+          <div class="mongo-item-val" id="mg-logs">—</div>
+          <div class="mongo-item-sub">eventos</div>
+        </div>
+        <div class="mongo-item">
+          <div class="mongo-item-label">Cotizaciones PG</div>
+          <div class="mongo-item-val" id="mg-cotizaciones">—</div>
+          <div class="mongo-item-sub">registradas</div>
+        </div>
+        <div class="mongo-item">
+          <div class="mongo-item-label">Integración</div>
+          <div class="mongo-item-val" style="color:var(--green);font-size:14px;" id="mg-status">—</div>
+          <div class="mongo-item-sub">PG + Mongo activos</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="card-title">Logs recientes — MongoDB</div>
+      <div id="logs-container"><div style="color:var(--text-muted);font-size:13px;">Cargando...</div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Universidad El Bosque · Ingeniería de Sistemas ·
+    <span>Bases de Datos 2 · 2026-1</span> ·
+    Proyecto Integrador · Persistencia políglota
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+const COLORS = ['#79c0ff','#d2a8ff','#f0b74a','#ff7b72','#7ee787','#f78166'];
+let chartIngresos = null, chartCalif = null;
+
+function stars(n) {
+  let s = '';
+  for(let i=1;i<=5;i++) s += `<span class="${i<=n?'stars':'star-empty'}">★</span>`;
+  return s;
+}
+
+function formatMoney(v) {
+  if(!v) return '$0';
+  if(v >= 1000000) return '$' + (v/1000000).toFixed(1) + 'M';
+  return '$' + v.toLocaleString('es-CO');
+}
+
+function setStatus(state) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'dot';
+  if(state === 'loading') { dot.classList.add('loading'); txt.textContent = 'Cargando datos...'; }
+  else if(state === 'ok') { dot.style.background = '#7ee787'; txt.textContent = 'Datos en vivo · ' + new Date().toLocaleTimeString('es-CO'); }
+  else { dot.classList.add('error'); txt.textContent = 'Error de conexión'; }
+}
+
+async function loadMetricas() {
+  const r = await fetch(API + '/metricas');
+  const d = await r.json();
+  ['clientes','trabajos'].forEach(k => {
+    const el = document.getElementById('m-'+k);
+    el.textContent = d[k];
+    el.classList.remove('skeleton');
+  });
+  const mr = document.getElementById('m-reportes');
+  mr.textContent = d.reportes_mongo; mr.classList.remove('skeleton');
+  const mi = document.getElementById('m-ingresos');
+  mi.textContent = formatMoney(d.ingresos); mi.classList.remove('skeleton');
+  document.getElementById('mg-reportes').textContent = d.reportes_mongo;
+  document.getElementById('mg-logs').textContent = d.logs_mongo;
+  document.getElementById('mg-cotizaciones').textContent = d.cotizaciones;
+  document.getElementById('mg-status').textContent = '✓ Activo';
+}
+
+async function loadIngresos() {
+  const r = await fetch(API + '/ingresos_por_servicio');
+  const data = await r.json();
+  const labels = data.map(d => d.tipo_servicio);
+  const valores = data.map(d => parseFloat(d.ingresos)/1000000);
+  const colors = labels.map((_,i) => COLORS[i % COLORS.length]);
+
+  const legendEl = document.getElementById('legend-ingresos');
+  legendEl.innerHTML = data.map((d,i) =>
+    `<span class="legend-item"><span class="legend-sq" style="background:${colors[i]}"></span>${d.tipo_servicio} $${(parseFloat(d.ingresos)/1000000).toFixed(1)}M</span>`
+  ).join('');
+
+  if(chartIngresos) chartIngresos.destroy();
+  chartIngresos = new Chart(document.getElementById('chartIngresos'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: valores, backgroundColor: colors, borderRadius: 5, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: v => ' $' + v.raw.toFixed(1) + 'M' } } },
+      scales: {
+        x: { ticks: { color: '#6e7681', font: { size: 11 }, autoSkip: false }, grid: { display: false }, border: { color: '#30363d' } },
+        y: { ticks: { color: '#6e7681', font: { size: 11 }, callback: v => '$' + v + 'M' }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { color: '#30363d' } }
+      }
+    }
+  });
+}
+
+async function loadCalificaciones() {
+  const r = await fetch(API + '/calificaciones_mongo');
+  const data = await r.json();
+  const labels = data.map(d => d.tipo_servicio);
+  const valores = data.map(d => d.promedio);
+  const colors = labels.map((_,i) => COLORS[i % COLORS.length]);
+
+  document.getElementById('legend-calif').innerHTML = data.map((d,i) =>
+    `<span class="legend-item"><span class="legend-sq" style="background:${colors[i]}"></span>${d.tipo_servicio} ${d.promedio}/5</span>`
+  ).join('');
+
+  if(chartCalif) chartCalif.destroy();
+  chartCalif = new Chart(document.getElementById('chartCalif'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: valores, backgroundColor: colors, borderRadius: 5, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#6e7681', font: { size: 11 }, autoSkip: false }, grid: { display: false }, border: { color: '#30363d' } },
+        y: { min: 0, max: 5, ticks: { color: '#6e7681', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { color: '#30363d' } }
+      }
+    }
+  });
+}
+
+async function loadTrabajos() {
+  const r = await fetch(API + '/trabajos_combinados');
+  const data = await r.json();
+  const tbody = document.getElementById('tabla-trabajos');
+  tbody.innerHTML = data.map(t => {
+    const calif = t.reporte_mongo?.calificacion_cliente || 0;
+    const garantia = t.reporte_mongo?.garantia_meses || '—';
+    return `<tr>
+      <td>${t.id_trabajo}</td>
+      <td>${t.cliente}</td>
+      <td><span class="tipo ${t.tipo_servicio}">${t.tipo_servicio}</span></td>
+      <td>${t.empleado}</td>
+      <td>${t.fecha_inicio || '—'} → ${t.fecha_fin || '—'}</td>
+      <td>${formatMoney(t.valor_pagado)}</td>
+      <td>${stars(calif)}</td>
+      <td>${garantia} m</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadLogs() {
+  const r = await fetch(API + '/logs_recientes');
+  const data = await r.json();
+  const tipos_ok = ['pago_recibido','cotizacion_aprobada','trabajo_finalizado','reporte_subido','login','trabajo_iniciado'];
+  const tipos_warn = ['cotizacion_rechazada'];
+  const tipos_err = ['trabajo_cancelado'];
+  document.getElementById('logs-container').innerHTML = data.map(log => {
+    let cls = tipos_ok.includes(log.tipo) ? 'ok' : tipos_warn.includes(log.tipo) ? 'warn' : 'err';
+    const detalle = log.detalle ? Object.values(log.detalle).filter(Boolean).join(' · ') : '';
+    return `<div class="log-item">
+      <span class="log-tipo">${log.tipo} · ref #${log.id_ref || '-'}</span>
+      <span class="log-val ${cls}">${detalle || log.usuario}</span>
+    </div>`;
+  }).join('');
+}
+
+async function loadAll() {
+  setStatus('loading');
+  document.getElementById('errorBanner').style.display = 'none';
+  try {
+    await Promise.all([loadMetricas(), loadIngresos(), loadCalificaciones(), loadTrabajos(), loadLogs()]);
+    setStatus('ok');
+  } catch(e) {
+    setStatus('error');
+    document.getElementById('errorBanner').style.display = 'block';
+  }
+}
+
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>
